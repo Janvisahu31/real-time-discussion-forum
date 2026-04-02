@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, and_, func
+from sqlalchemy import select, and_, func, or_
 from uuid import UUID
 
 from core.database import get_db
@@ -84,6 +84,58 @@ async def list_communities(
         member_count = count_result.scalar()
 
         # Check if current user is member
+        member_result = await db.execute(
+            select(CommunityMember).where(
+                and_(
+                    CommunityMember.community_id == community.id,
+                    CommunityMember.user_id == UUID(user.user_id)
+                )
+            )
+        )
+        member = member_result.scalar_one_or_none()
+
+        response.append(CommunityResponse(
+            id           = community.id,
+            name         = community.name,
+            description  = community.description,
+            created_by   = community.created_by,
+            is_private   = community.is_private,
+            created_at   = community.created_at,
+            member_count = member_count,
+            is_member    = member is not None,
+            is_moderator = member.role == CommunityMemberRole.MODERATOR if member else False,
+        ))
+
+    return response
+
+@router.get('/search', response_model=list[CommunityResponse])
+async def search_communities(
+    q   : str          = Query(..., min_length=1),
+    db  : AsyncSession = Depends(get_db),
+    user: CurrentUser  = Depends(get_current_user),
+):
+    """Search communities by name or description."""
+    search = f"%{q}%"
+    result = await db.execute(
+        select(Community).where(
+            or_(
+                Community.name.ilike(search),
+                Community.description.ilike(search),
+            )
+        )
+        .order_by(Community.name)
+    )
+    communities = result.scalars().all()
+
+    response = []
+    for community in communities:
+        count_result = await db.execute(
+            select(func.count()).where(
+                CommunityMember.community_id == community.id
+            )
+        )
+        member_count = count_result.scalar()
+
         member_result = await db.execute(
             select(CommunityMember).where(
                 and_(
@@ -251,3 +303,4 @@ async def get_chat_history(
     )
     messages = result.scalars().all()
     return list(reversed(messages))
+

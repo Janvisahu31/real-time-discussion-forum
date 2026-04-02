@@ -10,6 +10,8 @@ from models.thread import Thread, Like
 from schemas.thread import ThreadCreate, ThreadUpdate, ThreadResponse
 from websockets.manager import manager
 
+from sqlalchemy import select, and_, update, or_
+
 router = APIRouter()
 
 
@@ -91,6 +93,63 @@ async def create_thread(
         )
 
     return thread_data
+
+@router.get('/search', response_model=list[ThreadResponse])
+async def search_threads(
+    q   : str          = Query(..., min_length=1),
+    db  : AsyncSession = Depends(get_db),
+    user: CurrentUser  = Depends(get_current_user),
+    skip: int          = Query(0, ge=0),
+    limit: int         = Query(20, le=100),
+):
+    """Search threads by title, content or tags."""
+    search = f"%{q}%"
+    result = await db.execute(
+        select(Thread)
+        .where(
+            or_(
+                Thread.title.ilike(search),
+                Thread.content.ilike(search),
+                Thread.author_name.ilike(search),
+            )
+        )
+        .order_by(Thread.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    threads = result.scalars().all()
+
+    thread_ids = [t.id for t in threads]
+    liked_result = await db.execute(
+        select(Like.thread_id).where(
+            and_(
+                Like.user_id == UUID(user.user_id),
+                Like.thread_id.in_(thread_ids)
+            )
+        )
+    )
+    liked_ids = set(liked_result.scalars().all())
+
+    return [
+        ThreadResponse(
+            id            = t.id,
+            title         = t.title,
+            content       = t.content,
+            author_id     = t.author_id,
+            author_name   = t.author_name,
+            community_id  = t.community_id,
+            tags          = t.tags or [],
+            is_pinned     = t.is_pinned,
+            is_locked     = t.is_locked,
+            view_count    = t.view_count,
+            like_count    = t.like_count,
+            comment_count = t.comment_count,
+            is_liked      = t.id in liked_ids,
+            created_at    = t.created_at,
+            updated_at    = t.updated_at,
+        )
+        for t in threads
+    ]
 
 
 @router.get('/', response_model=list[ThreadResponse])
@@ -354,3 +413,54 @@ async def toggle_like_thread(
     )
 
     return {'liked': liked, 'like_count': thread.like_count}
+
+@router.get('/my/threads', response_model=list[ThreadResponse])
+async def get_my_threads(
+    db  : AsyncSession = Depends(get_db),
+    user: CurrentUser  = Depends(get_current_user),
+    skip: int          = Query(0, ge=0),
+    limit: int         = Query(20, le=100),
+):
+    """Get all threads created by the current user."""
+    result = await db.execute(
+        select(Thread)
+        .where(Thread.author_id == UUID(user.user_id))
+        .order_by(Thread.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    threads = result.scalars().all()
+
+    # Check likes
+    thread_ids = [t.id for t in threads]
+    liked_result = await db.execute(
+        select(Like.thread_id).where(
+            and_(
+                Like.user_id == UUID(user.user_id),
+                Like.thread_id.in_(thread_ids)
+            )
+        )
+    )
+    liked_ids = set(liked_result.scalars().all())
+
+    return [
+        ThreadResponse(
+            id            = t.id,
+            title         = t.title,
+            content       = t.content,
+            author_id     = t.author_id,
+            author_name   = t.author_name,
+            community_id  = t.community_id,
+            tags          = t.tags or [],
+            is_pinned     = t.is_pinned,
+            is_locked     = t.is_locked,
+            view_count    = t.view_count,
+            like_count    = t.like_count,
+            comment_count = t.comment_count,
+            is_liked      = t.id in liked_ids,
+            created_at    = t.created_at,
+            updated_at    = t.updated_at,
+        )
+        for t in threads
+    ]
+

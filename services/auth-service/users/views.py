@@ -8,6 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.shortcuts import get_object_or_404
 from django.contrib.auth import get_user_model
+from django.db import models
 
 from .models import Profile
 from .serializers import (
@@ -160,3 +161,24 @@ class AdminUserStatusView(APIView):
 
         status_text = 'activated' if is_active else 'deactivated'
         return Response({'message': f'User account {status_text}'})
+    
+class UserSearchView(APIView):
+    """
+    GET /api/users/search/?q=keyword
+    Search users by username or full name.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()
+
+        if not q:
+            return Response([], status=status.HTTP_200_OK)
+
+        users = User.objects.filter(
+            models.Q(username__icontains=q) |
+            models.Q(full_name__icontains=q)
+        ).select_related('profile')[:20]
+
+        serializer = PublicUserSerializer(users, many=True)
+        return Response(serializer.data)

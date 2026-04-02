@@ -7,6 +7,7 @@ import ProfileEditForm  from '../components/profile/ProfileEditForm'
 import MyCommunities    from '../components/profile/MyCommunities'
 import MyThreads        from '../components/profile/MyThreads'
 import AdminPanel       from '../components/profile/AdminPanel'
+import threadApi from '../api/threadApi'
 import api from '../api/axiosInstance'
 
 export default function ProfilePage() {
@@ -14,8 +15,13 @@ export default function ProfilePage() {
   const [profile,  setProfile]    = useState(null)
   const [loading,  setLoading]    = useState(true)
   const [activeTab, setActiveTab] = useState('profile')
+  const [threadCount,    setThreadCount]    = useState(0)
+  const [communityCount, setCommunityCount] = useState(0)
 
-  useEffect(() => { fetchProfile() }, [])
+  useEffect(() => { 
+    fetchProfile()
+    fetchCounts()
+  }, [])
 
   const fetchProfile = async () => {
     try {
@@ -26,20 +32,35 @@ export default function ProfilePage() {
     }
   }
 
+  const fetchCounts = async () => {
+  try {
+    const [threadsRes, communitiesRes] = await Promise.all([
+      threadApi.get('/api/threads/my/threads'),
+      threadApi.get('/api/communities/'),
+    ])
+    setThreadCount(threadsRes.data.length)
+    setCommunityCount(communitiesRes.data.filter(c => c.is_member).length)
+  } catch {
+    // counts are optional — don't block the page
+  }
+}
+
   if (loading) return <Layout><div style={styles.center}>Loading...</div></Layout>
 
   // Build tabs based on role
   const tabs = [
-    { key: 'profile',     label: 'My profile'   },
-    { key: 'edit',        label: 'Edit profile' },
-    { key: 'communities', label: 'Communities'  },
-    { key: 'threads',     label: 'My threads'   },
-  ]
+  { key: 'profile',     label: 'My profile'                           },
+  { key: 'edit',        label: 'Edit profile'                         },
+  { key: 'communities', label: 'Communities', count: communityCount   },
+  { key: 'threads',     label: 'My threads',  count: threadCount      },
+]
 
   // Admin gets extra tab
   if (user?.role === 'admin') {
     tabs.push({ key: 'admin', label: 'Admin panel' })
   }
+
+  
 
   return (
     <Layout>

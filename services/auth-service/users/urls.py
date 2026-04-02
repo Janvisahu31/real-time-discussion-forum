@@ -6,12 +6,14 @@ from .views import (
     AdminUserListView,
     AdminRoleUpdateView,
     AdminUserStatusView,
+    UserSearchView
 )
 
 urlpatterns = [
     # Own profile
     path('profile/',               MyProfileView.as_view(),       name='my-profile'),
     path('profile/avatar/',        AvatarUploadView.as_view(),    name='avatar-upload'),
+    path('search/',                UserSearchView.as_view(),      name='user-search'),
 
     # Admin endpoints
     path('',                       AdminUserListView.as_view(),   name='user-list'),

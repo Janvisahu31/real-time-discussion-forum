@@ -29,6 +29,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+origins = [
+    "http://localhost:5173",
+]
+
 # CORS
 app.add_middleware(
     CORSMiddleware,
