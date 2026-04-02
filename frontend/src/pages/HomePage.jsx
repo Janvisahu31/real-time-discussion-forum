@@ -1,69 +1,56 @@
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useNavigate } from 'react-router-dom'
+import Layout from '../components/Layout'
+import RoleBadge from '../components/ui/RoleBadge'
 
 export default function HomePage() {
-  const { user, logout } = useAuth()
-  const navigate         = useNavigate()
-
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-  }
+  const { user } = useAuth()
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
+    <Layout>
+      <div style={styles.hero}>
         <h1 style={styles.title}>Welcome to Stacktalk</h1>
-        <p style={styles.subtitle}>
-          Logged in as <strong>{user?.username}</strong> · {user?.role}
+        <p style={styles.sub}>
+          A place for developers to discuss, share, and learn together.
         </p>
-        <p style={styles.info}>Email: {user?.email}</p>
-        <button onClick={handleLogout} style={styles.button}>
-          Sign out
-        </button>
+
+        <div style={styles.userCard}>
+          <div style={styles.avatarCircle}>
+            {user?.username?.[0]?.toUpperCase()}
+          </div>
+          <div>
+            <div style={styles.username}>@{user?.username}</div>
+            <RoleBadge role={user?.role} />
+          </div>
+        </div>
+
+        <div style={styles.actions}>
+          <Link to="/communities" style={styles.primaryBtn}>Browse communities</Link>
+          <Link to="/profile"     style={styles.secondaryBtn}>My profile</Link>
+        </div>
       </div>
-    </div>
+    </Layout>
   )
 }
 
 const styles = {
-  container: {
-    minHeight: '100vh',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+  hero: { maxWidth: '600px', margin: '4rem auto', textAlign: 'center' },
+  title: { fontSize: '2.5rem', fontWeight: '800', marginBottom: '0.75rem', color: '#1a1a1a' },
+  sub:   { color: '#666', fontSize: '1.1rem', marginBottom: '2rem', lineHeight: '1.6' },
+  userCard: {
+    display: 'inline-flex', alignItems: 'center', gap: '0.75rem',
+    background: '#fff', borderRadius: '12px', padding: '1rem 1.5rem',
+    boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+    marginBottom: '2rem', border: '1px solid #f0f0f0',
   },
-  card: {
-    background: '#fff',
-    borderRadius: '12px',
-    padding: '2.5rem',
-    maxWidth: '480px',
-    width: '100%',
-    boxShadow: '0 4px 24px rgba(0,0,0,0.08)',
-    textAlign: 'center',
+  avatarCircle: {
+    width: '44px', height: '44px', borderRadius: '50%',
+    background: '#5c6ac4', color: '#fff',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    fontWeight: '700', fontSize: '1.1rem',
   },
-  title: {
-    fontSize: '1.75rem',
-    fontWeight: '700',
-    marginBottom: '0.5rem',
-  },
-  subtitle: {
-    color: '#444',
-    marginBottom: '0.5rem',
-  },
-  info: {
-    color: '#888',
-    fontSize: '0.9rem',
-    marginBottom: '1.5rem',
-  },
-  button: {
-    padding: '0.75rem 1.5rem',
-    borderRadius: '8px',
-    border: 'none',
-    background: '#e74c3c',
-    color: '#fff',
-    fontSize: '1rem',
-    fontWeight: '600',
-    cursor: 'pointer',
-  },
+  username:     { fontWeight: '700', fontSize: '1rem', marginBottom: '0.3rem' },
+  actions:      { display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' },
+  primaryBtn:   { padding: '0.75rem 1.75rem', borderRadius: '8px', background: '#5c6ac4', color: '#fff', fontWeight: '700', textDecoration: 'none', fontSize: '1rem' },
+  secondaryBtn: { padding: '0.75rem 1.75rem', borderRadius: '8px', background: '#fff', color: '#5c6ac4', fontWeight: '700', textDecoration: 'none', fontSize: '1rem', border: '1.5px solid #5c6ac4' },
 }
