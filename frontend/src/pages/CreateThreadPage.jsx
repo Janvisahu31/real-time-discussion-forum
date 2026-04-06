@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import Layout from '../components/Layout'
 import threadApi from '../api/threadApi'
 
 export default function CreateThreadPage() {
   const navigate = useNavigate()
+  const [searchParams]                = useSearchParams()
+  const communityId                   = searchParams.get('community')
 
   const [formData, setFormData] = useState({
     title  : '',
@@ -26,9 +28,14 @@ export default function CreateThreadPage() {
         tags   : formData.tags
                   ? formData.tags.split(',').map(t => t.trim()).filter(Boolean)
                   : [],
+        community_id: communityId || null,
       }
       const { data } = await threadApi.post('/api/threads/', payload)
-      navigate(`/threads/${data.id}`)
+      if (communityId) {
+        navigate(`/communities/${communityId}`)
+      } else {
+        navigate(`/threads/${data.id}`)
+      }
     } catch (err) {
       const detail = err.response?.data?.detail
       if (Array.isArray(detail)) {

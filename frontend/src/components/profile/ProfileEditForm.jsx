@@ -50,13 +50,19 @@ export default function ProfileEditForm({ profile, onSaved }) {
       {error   && <div style={styles.error}>{error}</div>}
       {success && <div style={styles.success}>{success}</div>}
 
-      {/* Avatar upload */}
-      <div style={styles.avatarRow}>
-        <div style={styles.avatarThumb}>
-          {profile?.profile?.avatar
-            ? <img src={`http://localhost:8001${profile.profile.avatar}`} alt="" style={styles.avatarImg}/>
-            : <div style={styles.avatarFallback}>{profile?.username?.[0]?.toUpperCase()}</div>
-          }
+            {/* Avatar upload */}
+            <div style={styles.avatarRow}>
+              <div style={styles.avatarThumb}>
+                {profile?.profile?.avatar
+        ? <img
+            src={profile.profile.avatar}
+            alt=""
+            style={styles.avatarImg}
+          />
+        : <div style={styles.avatarFallback}>
+            {profile?.username?.[0]?.toUpperCase()}
+          </div>
+      }
         </div>
         <label style={styles.uploadLabel}>
           Change photo

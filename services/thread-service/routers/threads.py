@@ -5,10 +5,12 @@ from uuid import UUID
 
 from core.database import get_db
 from core.dependencies import get_current_user, CurrentUser
+from core.redis import publish_notification_event
 from models.community import CommunityMember, CommunityMemberRole
 from models.thread import Thread, Like
 from schemas.thread import ThreadCreate, ThreadUpdate, ThreadResponse
 from websockets.manager import manager
+from core.publisher import publish_notification
 
 from sqlalchemy import select, and_, update, or_
 
@@ -92,6 +94,28 @@ async def create_thread(
             room_id=f"chat_{data.community_id}"
         )
 
+        # Publish notifications to all community members except the author
+        # Get all community members
+        members_result = await db.execute(
+            select(CommunityMember).where(
+                CommunityMember.community_id == data.community_id
+            )
+        )
+        members = members_result.scalars().all()
+
+        for member in members:
+            # Skip notification for the thread author
+            if member.user_id != UUID(user.user_id):
+                await publish_notification_event({
+                    'notification_type': 'new_thread_in_community',
+                    'recipient_id': str(member.user_id),
+                    'actor_id': str(thread.author_id),
+                    'actor_name': thread.author_name,
+                    'target_type': 'thread',
+                    'target_id': str(thread.id),
+                })
+
+        
     return thread_data
 
 @router.get('/search', response_model=list[ThreadResponse])
@@ -376,7 +400,6 @@ async def toggle_like_thread(
     if not thread:
         raise HTTPException(status_code=404, detail='Thread not found')
 
-    # Check existing like
     like_result = await db.execute(
         select(Like).where(
             and_(
@@ -388,12 +411,10 @@ async def toggle_like_thread(
     existing_like = like_result.scalar_one_or_none()
 
     if existing_like:
-        # Unlike
         await db.delete(existing_like)
         thread.like_count = max(0, thread.like_count - 1)
         liked = False
     else:
-        # Like
         like = Like(user_id=UUID(user.user_id), thread_id=thread_id)
         db.add(like)
         thread.like_count += 1
@@ -412,7 +433,19 @@ async def toggle_like_thread(
         room_id=f"thread_{thread_id}"
     )
 
+    # Publish notification only when liking — not unliking
+    if liked:
+        await publish_notification(
+            event_type   = 'thread_liked',
+            recipient_id = str(thread.author_id),
+            actor_id     = user.user_id,
+            actor_name   = user.username,
+            message      = f'@{user.username} liked your thread "{thread.title[:50]}"',
+            thread_id    = str(thread_id),
+        )
+
     return {'liked': liked, 'like_count': thread.like_count}
+
 
 @router.get('/my/threads', response_model=list[ThreadResponse])
 async def get_my_threads(

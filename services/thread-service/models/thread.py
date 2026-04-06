@@ -1,9 +1,18 @@
 import uuid
 from datetime import datetime
+from enum import Enum
 from sqlalchemy import String, Text, ForeignKey, DateTime, Boolean, Integer, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 from core.database import Base
+
+
+class NotificationType(str, Enum):
+    REPLY_TO_COMMENT = "reply_to_comment"
+    LIKE_THREAD = "like_thread"
+    LIKE_COMMENT = "like_comment"
+    MENTION = "mention"
+    NEW_THREAD_IN_COMMUNITY = "new_thread_in_community"
 
 
 class Thread(Base):
@@ -71,6 +80,23 @@ class Like(Base):
     # Relationships
     thread  : Mapped['Thread|None']  = relationship('Thread',  back_populates='likes')
     comment : Mapped['Comment|None'] = relationship('Comment', back_populates='likes')
+
+
+class Notification(Base):
+    __tablename__ = 'notifications'
+
+    id                : Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    recipient_id      : Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    actor_id          : Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=True), nullable=False)
+    actor_name        : Mapped[str]            = mapped_column(String(50), nullable=False)
+
+    notification_type : Mapped[str]            = mapped_column(String(50), nullable=False)  # Stores NotificationType enum value
+    target_type       : Mapped[str]            = mapped_column(String(20), nullable=False)  # 'thread' or 'comment'
+    target_id         : Mapped[uuid.UUID]      = mapped_column(UUID(as_uuid=True), nullable=False)
+
+    is_read           : Mapped[bool]           = mapped_column(Boolean, default=False, index=True)
+    created_at        : Mapped[datetime]       = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    updated_at        : Mapped[datetime]       = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
 from models.community import Community

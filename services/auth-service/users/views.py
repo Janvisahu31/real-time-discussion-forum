@@ -1,3 +1,5 @@
+from urllib import request
+
 from django.shortcuts import render
 
 # Create your views here.
@@ -31,7 +33,7 @@ class MyProfileView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        serializer = PrivateUserSerializer(request.user)
+        serializer = PrivateUserSerializer(request.user,context={'request': request})
         return Response(serializer.data)
 
     def put(self, request):
@@ -39,19 +41,16 @@ class MyProfileView(APIView):
         serializer = UpdateProfileSerializer(
             profile,
             data=request.data,
-            partial=True
+            partial=True,
+            context={'request': request}
         )
         if serializer.is_valid():
             serializer.save()
-            return Response(PrivateUserSerializer(request.user).data)
+            return Response(PrivateUserSerializer(request.user, context={'request': request}).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class AvatarUploadView(APIView):
-    """
-    POST /api/users/profile/avatar/
-    Accepts multipart form data with an image file.
-    """
     permission_classes = [IsAuthenticated]
     parser_classes     = [MultiPartParser, FormParser]
 
@@ -64,11 +63,31 @@ class AvatarUploadView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        profile.avatar = request.FILES['avatar']
+        avatar_file = request.FILES['avatar']
+
+        # Validate file type
+        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+        if avatar_file.content_type not in allowed_types:
+            return Response(
+                {'error': 'File must be an image (jpeg, png, gif, webp)'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Validate file size — max 5MB
+        if avatar_file.size > 5 * 1024 * 1024:
+            return Response(
+                {'error': 'Image must be smaller than 5MB'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        profile.avatar = avatar_file
         profile.save()
+        profile.refresh_from_db()
+
+        avatar_url = request.build_absolute_uri(profile.avatar.url)
 
         return Response(
-            {'avatar_url': request.build_absolute_uri(profile.avatar.url)},
+            {'avatar_url': avatar_url},
             status=status.HTTP_200_OK
         )
 
@@ -82,7 +101,7 @@ class PublicProfileView(APIView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        serializer = PublicUserSerializer(user)
+        serializer = PublicUserSerializer(user, context={'request': request})
         return Response(serializer.data)
 
 
@@ -94,6 +113,11 @@ class AdminUserListView(generics.ListAPIView):
     """
     permission_classes = [IsAuthenticated, IsAdmin]
     serializer_class   = AdminUserSerializer
+    
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
 
     def get_queryset(self):
         queryset = User.objects.select_related('profile').all()

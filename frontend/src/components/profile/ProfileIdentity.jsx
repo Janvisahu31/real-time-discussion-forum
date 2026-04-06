@@ -9,14 +9,14 @@ export default function ProfileIdentity({ profile }) {
       {/* Avatar + name */}
       <div style={styles.top}>
         <div style={styles.avatarWrapper}>
-          {profile.profile?.avatar
+          {profile?.profile?.avatar
             ? <img
-                src={`http://localhost:8001${profile.profile.avatar}`}
+                src={profile.profile.avatar}
                 alt="avatar"
                 style={styles.avatar}
               />
             : <div style={styles.avatarPlaceholder}>
-                {profile.username?.[0]?.toUpperCase()}
+                {profile?.username?.[0]?.toUpperCase()}
               </div>
           }
         </div>

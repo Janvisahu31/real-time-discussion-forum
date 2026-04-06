@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import RoleBadge from './ui/RoleBadge'
+import NotificationBell from './NotificationBell'
 
 export default function Navbar() {
   const { user, logout } = useAuth()
@@ -27,10 +28,8 @@ export default function Navbar() {
     <nav style={styles.nav}>
       <div style={styles.inner}>
 
-        {/* Logo */}
         <Link to="/" style={styles.logo}>Stacktalk</Link>
 
-        {/* Search bar */}
         <form onSubmit={handleSearch} style={styles.searchForm}>
           <input
             style={styles.searchInput}
@@ -40,16 +39,15 @@ export default function Navbar() {
           />
         </form>
 
-        {/* Nav links */}
         <div style={styles.links}>
           <Link to="/threads"     style={{ ...styles.link, ...(isActive('/threads')     ? styles.activeLink : {}) }}>Threads</Link>
           <Link to="/communities" style={{ ...styles.link, ...(isActive('/communities') ? styles.activeLink : {}) }}>Communities</Link>
         </div>
 
-        {/* Right side */}
         <div style={styles.right}>
           {user && (
             <>
+              <NotificationBell />
               <RoleBadge role={user.role} />
               <Link to="/profile" style={styles.username}>
                 @{user.username}

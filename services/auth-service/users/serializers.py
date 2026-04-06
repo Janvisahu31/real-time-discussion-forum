@@ -3,11 +3,24 @@ from .models import Profile
 from authentication.models import User
 
 class ProfileSerializer(serializers.ModelSerializer):
+    avatar = serializers.SerializerMethodField()
 
     class Meta:
-        model = Profile
-        fields = ['id', 'avatar_url', 'bio', 'website', 'location', 'post_count', 'comment_count', 'created_at', 'updated_at']
+        model  = Profile
+        fields = [
+            'id', 'bio', 'avatar', 'website',
+            'location', 'post_count', 'comment_count',
+            'created_at', 'updated_at'
+        ]
         read_only_fields = ['id', 'post_count', 'comment_count', 'created_at', 'updated_at']
+
+    def get_avatar(self, obj):
+        if obj.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.avatar.url)
+            return f"http://localhost:8001{obj.avatar.url}"
+        return None
 
 class PublicUserSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer(read_only=True)
@@ -15,6 +28,15 @@ class PublicUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'full_name','role','created_at',  'profile']
         read_only_fields = fields
+    
+    def get_profile(self, obj):
+        try:
+            return ProfileSerializer(
+                obj.profile,
+                context=self.context
+            ).data
+        except Profile.DoesNotExist:
+            return None
 
 class PrivateUserSerializer(serializers.ModelSerializer):
     profile = ProfileSerializer(read_only=True)
@@ -23,6 +45,15 @@ class PrivateUserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['id', 'username', 'email', 'full_name','role','created_at',  'profile']
         read_only_fields = ['id', 'role', 'email', 'created_at']
+    
+    def get_profile(self, obj):
+        try:
+            return ProfileSerializer(
+                obj.profile,
+                context=self.context
+            ).data
+        except Profile.DoesNotExist:
+            return None
         
 class UpdateProfileSerializer(serializers.ModelSerializer):
 

@@ -63,3 +63,28 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  notification-service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: stacktalk-notification-service
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      NOTIFICATION_DB_URL: "postgresql+asyncpg://stacktalk_user:stacktalk_pass@postgres:5432/stacktalk_db?options=-c%20search_path=notifications_schema"
+      REDIS_URL: "redis://redis:6379/0"
+      JWT_SECRET: "your-secret-key-change-in-production"
+    networks:
+      - stacktalk-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

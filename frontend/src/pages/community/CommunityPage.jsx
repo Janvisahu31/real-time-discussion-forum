@@ -48,14 +48,16 @@ export default function CommunityPage() {
     }
   }
 
-  const fetchThreads = async () => {
-    try {
-      const { data } = await threadApi.get('/api/threads/', { params: { community_id: id } })
-      setThreads(data)
-    } catch {
-      console.error('Failed to load threads')
-    }
+ const fetchThreads = async () => {
+  try {
+    const { data } = await threadApi.get('/api/threads/', {
+      params: { community_id: id }
+    })
+    setThreads(data)
+  } catch (err) {
+    console.error('Failed to load community threads:', err.response?.data)
   }
+}
 
   const fetchMessages = async () => {
     try {

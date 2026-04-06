@@ -32,7 +32,6 @@ export default function RegisterPage() {
       const data = err.response?.data
       if (data) {
         // Show first error from Django validation
-        println(data)
         const firstError = Object.values(data)[0]
         setError(Array.isArray(firstError) ? firstError[0] : firstError)
       } else {

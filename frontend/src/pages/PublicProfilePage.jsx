@@ -31,7 +31,11 @@ export default function PublicProfilePage() {
       <div style={styles.card}>
         <div style={styles.avatarSection}>
           {profile?.profile?.avatar
-            ? <img src={`http://localhost:8001${profile.profile.avatar}`} alt="avatar" style={styles.avatar}/>
+            ? <img
+                src={profile.profile.avatar}
+                alt="avatar"
+                style={styles.avatar}
+              />
             : <div style={styles.avatarPlaceholder}>
                 {profile?.username?.[0]?.toUpperCase()}
               </div>

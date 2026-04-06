@@ -17,6 +17,7 @@ class Settings:
     JWT_ALGORITHM: str     = config('JWT_ALGORITHM', default='HS256')
 
     CORS_ORIGINS: list     = config('CORS_ORIGINS', default='http://localhost:5173').split(',')
+    REDIS_CHANNEL: str = config('REDIS_CHANNEL', default='stacktalk_notifications')
 
     @property
     def DATABASE_URL(self) -> str:
