@@ -284,14 +284,33 @@ async def update_comment(
     db        : AsyncSession = Depends(get_db),
     user      : CurrentUser  = Depends(get_current_user),
 ):
-    """Update own comment."""
     result = await db.execute(select(Comment).where(Comment.id == comment_id))
     comment = result.scalar_one_or_none()
 
     if not comment:
         raise HTTPException(status_code=404, detail='Comment not found')
 
-    if str(comment.author_id) != user.user_id and not user.is_admin:
+    is_author    = str(comment.author_id) == user.user_id
+    is_admin     = user.is_admin
+    is_moderator = user.role == 'moderator'
+
+    # Check community moderator
+    is_community_mod = False
+    thread_result = await db.execute(select(Thread).where(Thread.id == comment.thread_id))
+    thread = thread_result.scalar_one_or_none()
+    if thread and thread.community_id:
+        member_result = await db.execute(
+            select(CommunityMember).where(
+                and_(
+                    CommunityMember.community_id == thread.community_id,
+                    CommunityMember.user_id == UUID(user.user_id)
+                )
+            )
+        )
+        member = member_result.scalar_one_or_none()
+        is_community_mod = member and member.role == CommunityMemberRole.MODERATOR
+
+    if not (is_author or is_admin or is_moderator or is_community_mod):
         raise HTTPException(status_code=403, detail='Not authorized')
 
     comment.content = data.content
@@ -311,7 +330,6 @@ async def update_comment(
         created_at  = comment.created_at,
         updated_at  = comment.updated_at,
     )
-
 
 @router.delete('/{comment_id}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_comment(

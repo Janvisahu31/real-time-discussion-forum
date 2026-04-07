@@ -113,7 +113,7 @@ class AdminUserListView(generics.ListAPIView):
     """
     permission_classes = [IsAuthenticated, IsAdmin]
     serializer_class   = AdminUserSerializer
-    
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context['request'] = self.request
@@ -206,3 +206,49 @@ class UserSearchView(APIView):
 
         serializer = PublicUserSerializer(users, many=True)
         return Response(serializer.data)
+    
+
+class BatchUserView(APIView):
+    """
+    GET /api/users/batch/?ids=uuid1,uuid2,uuid3
+    Returns basic public info for multiple users at once.
+    Used by thread service frontend to fetch avatars.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        ids_param = request.query_params.get('ids', '')
+
+        if not ids_param:
+            return Response({})
+
+        ids = [id.strip() for id in ids_param.split(',') if id.strip()]
+
+        if len(ids) > 50:
+            return Response(
+                {'error': 'Maximum 50 users per request'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        users = User.objects.filter(
+            id__in=ids
+        ).select_related('profile')
+
+        result = {}
+        for user in users:
+            avatar_url = None
+            try:
+                if user.profile.avatar:
+                    avatar_url = request.build_absolute_uri(user.profile.avatar.url)
+            except Exception:
+                pass
+
+            result[str(user.id)] = {
+                'id'       : str(user.id),
+                'username' : user.username,
+                'full_name': user.full_name,
+                'avatar'   : avatar_url,
+                'role'     : user.role,
+            }
+
+        return Response(result)

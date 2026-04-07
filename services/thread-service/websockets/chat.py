@@ -26,7 +26,7 @@ async def get_user_from_token(token: str) -> dict | None:
         return None
 
 
-@router.websocket('/ws/chat/{community_id}')
+@router.websocket('/ws/chat/{community_id}/')
 async def community_chat(
     websocket : WebSocket,
     community_id: str,

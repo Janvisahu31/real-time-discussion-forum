@@ -92,7 +92,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'username', 'email', 'created_at']
 
 class RoleUpdateSerializer(serializers.ModelSerializer):
-    VALID_ROLES = ['member', 'admin']
+    VALID_ROLES = ['admin', 'moderator', 'member']
     role = serializers.ChoiceField(choices=VALID_ROLES)
 
     class Meta:

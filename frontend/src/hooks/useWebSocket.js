@@ -8,7 +8,9 @@ export function useWebSocket(url, onMessage) {
     const token = localStorage.getItem('access_token')
     if (!token || !url) return
 
-    const fullUrl = `${url}?token=${token}`
+    const normalizedUrl = url.endsWith('/') ? url : `${url}/`
+
+    const fullUrl = `${normalizedUrl}?token=${token}`
     ws.current = new WebSocket(fullUrl)
 
     ws.current.onopen = () => {

@@ -6,6 +6,9 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { useAuth } from '../context/AuthContext'
 import threadApi from '../api/threadApi'
 
+import { useUserProfiles } from '../hooks/useUserProfiles'
+import UserAvatar from '../components/ui/UserAvatar'
+
 export default function ThreadDetailPage() {
   const { id }       = useParams()
   const navigate     = useNavigate()
@@ -15,6 +18,8 @@ export default function ThreadDetailPage() {
   const [comments, setComments] = useState([])
   const [loading,  setLoading]  = useState(true)
   const [error,    setError]    = useState('')
+  const { profiles } = useUserProfiles(thread ? [thread.author_id] : [])
+  const authorProfile = profiles[thread?.author_id]
 
   useEffect(() => {
     fetchThread()
@@ -56,7 +61,7 @@ export default function ThreadDetailPage() {
   }
 }, [id])
 
-  const wsUrl = `ws://localhost:8002/ws/threads/${id}`
+  const wsUrl = `ws://localhost/ws/threads/${id}`
   useWebSocket(wsUrl, handleWsMessage)
 
   const handleComment = async (content, parentId) => {
@@ -118,15 +123,20 @@ export default function ThreadDetailPage() {
           {/* Thread header */}
           <div style={styles.threadHeader}>
             <div style={styles.authorRow}>
-              <div style={styles.avatar}>
-                {thread.author_name[0].toUpperCase()}
-              </div>
-              <div>
-                <span style={styles.author}>@{thread.author_name}</span>
-                <span style={styles.date}>
-                  {new Date(thread.created_at).toLocaleDateString()}
-                </span>
-              </div>
+              <div style={styles.authorRow}>
+                    <UserAvatar
+                      avatar   = {authorProfile?.avatar}
+                      username = {thread.author_name}
+                      size     = {36}
+                    />
+                    <div>
+                      <span style={styles.author}>@{thread.author_name}</span>
+                      <span style={styles.date}>
+                        {new Date(thread.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
+             
             </div>
 
             {(isAuthor || isAdmin) && (

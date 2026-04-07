@@ -48,7 +48,7 @@ async def broadcast_to_user(user_id: uuid.UUID, message: dict):
             pass
 
 
-@router.websocket('/ws/notifications')
+@router.websocket('/ws/notifications/')
 async def websocket_notifications_endpoint(websocket: WebSocket, token: str = None):
     """WebSocket endpoint for real-time notifications."""
     if not token:

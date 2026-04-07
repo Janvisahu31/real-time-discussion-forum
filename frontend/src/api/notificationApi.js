@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const notificationApi = axios.create({
-  baseURL: 'http://localhost:8003',
+  baseURL: '',
 })
 
 notificationApi.interceptors.request.use((config) => {

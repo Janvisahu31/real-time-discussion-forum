@@ -32,7 +32,7 @@ export function NotificationProvider({ children }) {
   }, [])
 
   useWebSocket(
-   user ? 'ws://localhost:8003/ws/notifications' : null,handleWsMessage
+   user ? 'ws://localhost/ws/notifications/' : null,handleWsMessage
   )
 
   return (

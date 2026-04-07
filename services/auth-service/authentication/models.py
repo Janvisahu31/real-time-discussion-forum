@@ -1,10 +1,11 @@
-from django.db import models    
+from django.db import models   
+import secrets 
 
-# Create your models here.
 import uuid
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
-
+from django.utils import timezone
+from datetime import timedelta
 
 class UserManager(BaseUserManager):
     def create_user(self, email, username, password=None, **extra_fields):
@@ -57,6 +58,46 @@ class User(AbstractBaseUser, PermissionsMixin):
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
+import secrets
+
+class PasswordResetToken(models.Model):
+    """
+    Stores password reset tokens.
+    Each token is single-use and expires after 15 minutes.
+    """
+    id         = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user       = models.ForeignKey(
+                    User,
+                    on_delete=models.CASCADE,
+                    related_name='password_reset_tokens'
+                 )
+    token      = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used    = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'password_reset_tokens'
+
+    def is_valid(self):
+        """Check token is not expired and not already used."""
+        
+        return not self.is_used and self.expires_at > timezone.now()
+
+    @classmethod
+    def create_for_user(cls, user):
+        """Generate a secure token for a user."""
+        # Invalidate any existing tokens for this user
+        cls.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        # secrets.token_urlsafe generates cryptographically secure random token
+        token = secrets.token_urlsafe(48)
+
+        return cls.objects.create(
+            user       = user,
+            token      = token,
+            expires_at = timezone.now() + timedelta(minutes=15),
+        )
     class Meta:
         db_table = 'users'
 

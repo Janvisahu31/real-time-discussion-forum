@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
 from jose import JWTError, jwt
 from core.config import settings
@@ -6,7 +8,7 @@ from .manager import manager
 router = APIRouter()
 
 
-@router.websocket('/ws/notifications')
+@router.websocket('/ws/notifications/')
 async def notification_stream(
     websocket: WebSocket,
     token    : str = Query(...),
@@ -16,6 +18,13 @@ async def notification_stream(
     Each user connects to their own room: notif_{user_id}
     Redis consumer pushes notifications here in real time.
     """
+    query_params = parse_qs(websocket.url.query)
+    token = query_params.get("token", [None])[0]
+
+    if not token:
+        await websocket.close(code=403)
+        return
+    
     try:
         payload = jwt.decode(
             token,

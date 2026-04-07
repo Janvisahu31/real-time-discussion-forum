@@ -52,6 +52,11 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <div style={{ textAlign: 'right' }}>
+            <Link to="/forgot-password" style={styles.forgotLink}>
+              Forgot password?
+            </Link>
+          </div>
 
           <button
             type="submit"
@@ -139,4 +144,5 @@ const styles = {
     textDecoration: 'none',
     fontWeight: '600',
   },
+  forgotLink: { fontSize: '0.85rem', color: '#5c6ac4', textDecoration: 'none', fontWeight: '600' },
 }

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stacktalk — ER Diagram</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 2rem; background: #f5f5f5; }
+  h1   { font-size: 1.5rem; font-weight: 700; color: #1a1a1a; margin-bottom: 0.25rem; }
+  p    { color: #888; margin-bottom: 2rem; font-size: 0.9rem; }
+  .section { margin-bottom: 3rem; }
+  .section h2 { font-size: 1rem; font-weight: 700; color: #5c6ac4; margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card { background: #fff; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; }
+  .mermaid { min-height: 200px; }
+  .legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .legend-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #555; }
+  .dot { width: 12px; height: 12px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Stacktalk — Entity Relationship Diagram</h1>
+<p>Complete database schema across all three PostgreSQL schemas</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="dot" style="background:#5c6ac4"></div> auth_schema</div>
+  <div class="legend-item"><div class="dot" style="background:#27ae60"></div> threads_schema</div>
+  <div class="legend-item"><div class="dot" style="background:#e67e22"></div> notifications_schema</div>
+</div>
+
+<div class="section">
+  <h2>auth_schema — Users & Profiles</h2>
+  <div class="card">
+    <div class="mermaid" id="auth-erd"></div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>threads_schema — Communities, Threads & Comments</h2>
+  <div class="card">
+    <div class="mermaid" id="threads-erd"></div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>notifications_schema — Notifications</h2>
+  <div class="card">
+    <div class="mermaid" id="notif-erd"></div>
+  </div>
+</div>
+
+<script type="module">
+import mermaid from 'https://esm.sh/mermaid@11/dist/mermaid.esm.min.mjs';
+
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+await document.fonts.ready;
+
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'base',
+  fontFamily: 'system-ui, sans-serif',
+  themeVariables: {
+    darkMode: dark,
+    fontSize: '13px',
+    lineColor: dark ? '#9c9a92' : '#73726c',
+    textColor: dark ? '#c2c0b6' : '#3d3d3a',
+    primaryColor: '#e8e6fc',
+    primaryBorderColor: '#5c6ac4',
+  },
+});
+
+const authDiagram = `erDiagram
+  USERS {
+    uuid id PK
+    string email UK
+    string username UK
+    string password_hash
+    string full_name
+    enum role "admin|member"
+    boolean is_active
+    boolean is_staff
+    timestamp last_login
+    timestamp created_at
+    timestamp updated_at
+  }
+  PROFILES {
+    uuid id PK
+    uuid user_id FK
+    string avatar "ImageField"
+    text bio
+    string website
+    string location
+    int post_count
+    int comment_count
+    timestamp created_at
+    timestamp updated_at
+  }
+  PASSWORD_RESET_TOKENS {
+    uuid id PK
+    uuid user_id FK
+    string token UK
+    timestamp created_at
+    timestamp expires_at
+    boolean is_used
+  }
+  OUTSTANDING_TOKENS {
+    int id PK
+    uuid user_id FK
+    string jti UK
+    timestamp expires_at
+    timestamp created_at
+  }
+  BLACKLISTED_TOKENS {
+    int id PK
+    int token_id FK
+    timestamp blacklisted_at
+  }
+
+  USERS ||--o| PROFILES : "has"
+  USERS ||--o{ PASSWORD_RESET_TOKENS : "requests"
+  USERS ||--o{ OUTSTANDING_TOKENS : "has"
+  OUTSTANDING_TOKENS ||--o| BLACKLISTED_TOKENS : "blacklisted as"
+`;
+
+const threadsDiagram = `erDiagram
+  COMMUNITIES {
+    uuid id PK
+    string name UK
+    text description
+    uuid created_by
+    boolean is_private
+    timestamp created_at
+    timestamp updated_at
+  }
+  COMMUNITY_MEMBERS {
+    uuid id PK
+    uuid community_id FK
+    uuid user_id
+    enum role "moderator|member"
+    timestamp joined_at
+  }
+  COMMUNITY_MESSAGES {
+    uuid id PK
+    uuid community_id FK
+    uuid user_id
+    string username
+    text content
+    timestamp created_at
+  }
+  THREADS {
+    uuid id PK
+    string title
+    text content
+    uuid author_id
+    string author_name
+    uuid community_id FK "nullable"
+    string[] tags
+    boolean is_pinned
+    boolean is_locked
+    int view_count
+    int like_count
+    int comment_count
+    timestamp created_at
+    timestamp updated_at
+  }
+  COMMENTS {
+    uuid id PK
+    uuid thread_id FK
+    uuid author_id
+    string author_name
+    text content
+    uuid parent_id FK "self-ref nullable"
+    int depth
+    int like_count
+    boolean is_hidden
+    timestamp created_at
+    timestamp updated_at
+  }
+  LIKES {
+    uuid id PK
+    uuid user_id
+    uuid thread_id FK "nullable"
+    uuid comment_id FK "nullable"
+    timestamp created_at
+  }
+  REPORTS {
+    uuid id PK
+    uuid reporter_id
+    uuid target_id
+    string target_type
+    uuid community_id FK "nullable"
+    enum reason
+    text description
+    enum status "pending|resolved|dismissed"
+    uuid resolved_by "nullable"
+    timestamp created_at
+    timestamp updated_at
+  }
+
+  COMMUNITIES ||--o{ COMMUNITY_MEMBERS : "has"
+  COMMUNITIES ||--o{ COMMUNITY_MESSAGES : "has"
+  COMMUNITIES ||--o{ THREADS : "contains"
+  COMMUNITIES ||--o{ REPORTS : "receives"
+  THREADS ||--o{ COMMENTS : "has"
+  THREADS ||--o{ LIKES : "receives"
+  COMMENTS ||--o{ COMMENTS : "nested in"
+  COMMENTS ||--o{ LIKES : "receives"
+`;
+
+const notifDiagram = `erDiagram
+  NOTIFICATIONS {
+    uuid id PK
+    uuid recipient_id
+    uuid actor_id
+    string actor_name
+    enum type "reply|comment|like_thread|like_comment|mention|community_post"
+    uuid thread_id "nullable"
+    uuid comment_id "nullable"
+    uuid community_id "nullable"
+    text message
+    boolean is_read
+    timestamp created_at
+  }
+`;
+
+async function renderDiagram(id, diagram) {
+  const { svg } = await mermaid.render(`${id}-svg`, diagram);
+  document.getElementById(id).innerHTML = svg;
+
+  document.querySelectorAll(`#${id} svg .node`).forEach(node => {
+    const firstPath = node.querySelector('path[d]');
+    if (!firstPath) return;
+    const d = firstPath.getAttribute('d');
+    const nums = d.match(/-?[\d.]+/g)?.map(Number);
+    if (!nums || nums.length < 8) return;
+    const xs = [nums[0], nums[2], nums[4], nums[6]];
+    const ys = [nums[1], nums[3], nums[5], nums[7]];
+    const x = Math.min(...xs), y = Math.min(...ys);
+    const w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', x); rect.setAttribute('y', y);
+    rect.setAttribute('width', w); rect.setAttribute('height', h);
+    rect.setAttribute('rx', '8');
+    for (const a of ['fill', 'stroke', 'stroke-width', 'class', 'style']) {
+      if (firstPath.hasAttribute(a)) rect.setAttribute(a, firstPath.getAttribute(a));
+    }
+    firstPath.replaceWith(rect);
+  });
+}
+
+await renderDiagram('auth-erd', authDiagram);
+await renderDiagram('threads-erd', threadsDiagram);
+await renderDiagram('notif-erd', notifDiagram);
+</script>
+</body>
+</html>

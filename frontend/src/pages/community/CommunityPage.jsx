@@ -19,7 +19,7 @@ export default function CommunityPage() {
 
   const chatBottom = useRef(null)
   const { send }   = useWebSocket(
-    community?.is_member ? `ws://localhost:8002/ws/chat/${id}` : null,
+    community?.is_member ? `ws://${window.location.host}/ws/chat/${id}` : null,
     useCallback((data) => {
       if (data.type === 'message') {
         setMessages(prev => [...prev, data])

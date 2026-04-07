@@ -1,3 +1,5 @@
+from urllib.parse import parse_qs
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
 from jose import JWTError, jwt
 from core.config import settings
@@ -6,7 +8,7 @@ from .manager import manager
 router = APIRouter()
 
 
-@router.websocket('/ws/threads/{thread_id}')
+@router.websocket('/ws/threads/{thread_id}/')
 async def thread_updates(
     websocket: WebSocket,
     thread_id: str,
@@ -17,6 +19,13 @@ async def thread_updates(
     Clients connect to a thread room and receive
     real-time new comments and like count updates.
     """
+    query_params = parse_qs(websocket.url.query)
+    token = query_params.get("token", [None])[0]
+
+    if not token:
+        await websocket.close(code=1008)
+        return
+    
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
         username = payload.get('username', 'unknown')

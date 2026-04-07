@@ -3,12 +3,17 @@ import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import RoleBadge from './ui/RoleBadge'
 import NotificationBell from './NotificationBell'
+import { useUserProfiles } from '../hooks/useUserProfiles'
+import UserAvatar from './ui/UserAvatar'
+import RoleGuard from './RoleGuard'
 
 export default function Navbar() {
   const { user, logout } = useAuth()
   const navigate         = useNavigate()
   const location         = useLocation()
   const [search, setSearch] = useState('')
+  const { profiles } = useUserProfiles(user ? [user.id] : [])
+  const myProfile = profiles[user?.id]
 
   const handleLogout = async () => {
     await logout()
@@ -42,6 +47,14 @@ export default function Navbar() {
         <div style={styles.links}>
           <Link to="/threads"     style={{ ...styles.link, ...(isActive('/threads')     ? styles.activeLink : {}) }}>Threads</Link>
           <Link to="/communities" style={{ ...styles.link, ...(isActive('/communities') ? styles.activeLink : {}) }}>Communities</Link>
+          <RoleGuard role="moderator">
+          <Link
+            to="/moderator"
+            style={{ ...styles.link, ...(isActive('/moderator') ? styles.activeLink : {}) }}
+          >
+            Mod panel
+          </Link>
+          </RoleGuard>
         </div>
 
         <div style={styles.right}>
@@ -49,8 +62,13 @@ export default function Navbar() {
             <>
               <NotificationBell />
               <RoleBadge role={user.role} />
-              <Link to="/profile" style={styles.username}>
-                @{user.username}
+              <Link to="/profile" style={styles.profileLink}>
+                <UserAvatar
+                  avatar   = {myProfile?.avatar}
+                  username = {user?.username}
+                  size     = {30}
+                />
+                <span style={styles.username}>@{user?.username}</span>
               </Link>
               <button onClick={handleLogout} style={styles.logoutBtn}>
                 Sign out
@@ -90,4 +108,5 @@ const styles = {
   right:       { display: 'flex', alignItems: 'center', gap: '0.75rem', marginLeft: 'auto' },
   username:    { color: '#333', textDecoration: 'none', fontWeight: '600', fontSize: '0.9rem' },
   logoutBtn:   { padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid #e0e0e0', background: 'transparent', color: '#666', fontWeight: '600', fontSize: '0.85rem', cursor: 'pointer' },
+  profileLink: { display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: '#333' },
 }

@@ -313,22 +313,30 @@ async def update_thread(
     db       : AsyncSession = Depends(get_db),
     user     : CurrentUser  = Depends(get_current_user),
 ):
-    """Update a thread — only author or admin."""
     result = await db.execute(select(Thread).where(Thread.id == thread_id))
     thread = result.scalar_one_or_none()
 
     if not thread:
         raise HTTPException(status_code=404, detail='Thread not found')
 
-    if str(thread.author_id) != user.user_id and not user.is_admin:
+    is_author    = str(thread.author_id) == user.user_id
+    is_admin     = user.is_admin
+    is_moderator = user.role == 'moderator'
+
+    # Check community moderator
+    is_community_mod = False
+    if thread.community_id:
+        member = await check_community_membership(
+            thread.community_id, UUID(user.user_id), db
+        )
+        is_community_mod = member and member.role == CommunityMemberRole.MODERATOR
+
+    if not (is_author or is_admin or is_moderator or is_community_mod):
         raise HTTPException(status_code=403, detail='Not authorized')
 
-    if data.title:
-        thread.title = data.title
-    if data.content:
-        thread.content = data.content
-    if data.tags is not None:
-        thread.tags = data.tags
+    if data.title   is not None: thread.title   = data.title
+    if data.content is not None: thread.content = data.content
+    if data.tags    is not None: thread.tags    = data.tags
 
     await db.commit()
     await db.refresh(thread)

@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import CommentForm from './CommentForm'
+import { useUserProfiles } from '../../hooks/useUserProfiles'
+import UserAvatar from '../ui/UserAvatar'
 
 function CommentItem({ comment, onReply, onLike, depth = 0 }) {
   const [showReply, setShowReply] = useState(false)
+  const { profiles } = useUserProfiles([comment.author_id])
+  const authorProfile = profiles[comment.author_id]
   const maxDepth = 3
 
   return (
@@ -12,27 +16,26 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
       borderLeft: depth > 0 ? '2px solid #f0f0f0' : 'none',
       paddingLeft: depth > 0 ? '1rem' : 0,
     }}>
-      {/* Author */}
       <div style={styles.commentHeader}>
-        <div style={styles.avatar}>
-          {comment.author_name[0].toUpperCase()}
-        </div>
+        <UserAvatar
+          avatar   = {authorProfile?.avatar}
+          username = {comment.author_name}
+          size     = {28}
+        />
         <span style={styles.author}>@{comment.author_name}</span>
         <span style={styles.date}>
           {new Date(comment.created_at).toLocaleDateString()}
         </span>
       </div>
 
-      {/* Content */}
       <p style={{
         ...styles.content,
-        color: comment.is_hidden ? '#aaa' : '#333',
-        fontStyle: comment.is_hidden ? 'italic' : 'normal',
+        color     : comment.is_hidden ? '#aaa' : '#333',
+        fontStyle : comment.is_hidden ? 'italic' : 'normal',
       }}>
         {comment.content}
       </p>
 
-      {/* Actions */}
       <div style={styles.actions}>
         <button
           onClick={() => onLike(comment.id)}
@@ -54,7 +57,6 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
         )}
       </div>
 
-      {/* Reply form */}
       {showReply && (
         <CommentForm
           onSubmit={(content) => {
@@ -67,7 +69,6 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
         />
       )}
 
-      {/* Nested replies */}
       {comment.replies?.length > 0 && (
         <div style={styles.replies}>
           {comment.replies.map(reply => (
@@ -123,7 +124,6 @@ const styles = {
   empty:         { textAlign: 'center', color: '#aaa', padding: '2rem' },
   comment:       { paddingTop: '0.75rem' },
   commentHeader: { display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.4rem' },
-  avatar:        { width: '28px', height: '28px', borderRadius: '50%', background: '#5c6ac4', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '0.75rem' },
   author:        { fontWeight: '600', fontSize: '0.88rem', color: '#333' },
   date:          { fontSize: '0.78rem', color: '#aaa' },
   content:       { fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '0.4rem' },

@@ -14,6 +14,11 @@ import CommunitiesPage           from './pages/community/CommunitiesPage'
 import CommunityPage             from './pages/community/CommunityPage'
 import SearchPage                from './pages/SearchPage'
 import NotificationsPage         from './pages/NotificationsPage'
+import ForgotPasswordPage        from './pages/ForgotPasswordPage'
+import ResetPasswordPage         from './pages/ResetPasswordPage'
+import ModeratorDashboard from './pages/ModeratorDashboard'
+
+
 
 export default function App() {
   return (
@@ -23,6 +28,8 @@ export default function App() {
           <Routes>
             <Route path="/login"    element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password"  element={<ResetPasswordPage />} />
 
             <Route path="/" element={
               <ProtectedRoute><HomePage /></ProtectedRoute>
@@ -53,6 +60,9 @@ export default function App() {
             }/>
             <Route path="/notifications" element={
               <ProtectedRoute><NotificationsPage /></ProtectedRoute>
+            }/>
+            <Route path="/moderator" element={
+              <ProtectedRoute><ModeratorDashboard /></ProtectedRoute>
             }/>
 
             <Route path="*" element={<Navigate to="/" replace />} />

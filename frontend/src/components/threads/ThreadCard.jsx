@@ -1,15 +1,20 @@
 import { Link } from 'react-router-dom'
+import { useUserProfiles } from '../../hooks/useUserProfiles'
+import UserAvatar from '../ui/UserAvatar'
 
 export default function ThreadCard({ thread, onLike }) {
+  const { profiles } = useUserProfiles([thread.author_id])
+  const authorProfile = profiles[thread.author_id]
+
   return (
     <div style={styles.card}>
-
-      {/* Header */}
       <div style={styles.header}>
         <div style={styles.authorInfo}>
-          <div style={styles.avatar}>
-            {thread.author_name[0].toUpperCase()}
-          </div>
+          <UserAvatar
+            avatar   = {authorProfile?.avatar}
+            username = {thread.author_name}
+            size     = {32}
+          />
           <div>
             <span style={styles.author}>@{thread.author_name}</span>
             <span style={styles.date}>
@@ -22,7 +27,6 @@ export default function ThreadCard({ thread, onLike }) {
         )}
       </div>
 
-      {/* Content */}
       <Link to={`/threads/${thread.id}`} style={styles.titleLink}>
         <h2 style={styles.title}>{thread.title}</h2>
       </Link>
@@ -34,7 +38,6 @@ export default function ThreadCard({ thread, onLike }) {
         }
       </p>
 
-      {/* Tags */}
       {thread.tags?.length > 0 && (
         <div style={styles.tags}>
           {thread.tags.map(tag => (
@@ -43,42 +46,30 @@ export default function ThreadCard({ thread, onLike }) {
         </div>
       )}
 
-      {/* Footer */}
       <div style={styles.footer}>
         <button
           onClick={() => onLike(thread.id)}
           style={{
             ...styles.actionBtn,
-            color: thread.is_liked ? '#e74c3c' : '#888',
+            color     : thread.is_liked ? '#e74c3c' : '#888',
             background: thread.is_liked ? '#fff0f0' : 'transparent',
           }}
         >
           {thread.is_liked ? '❤️' : '🤍'} {thread.like_count}
         </button>
-
         <Link to={`/threads/${thread.id}`} style={styles.actionBtn}>
           💬 {thread.comment_count}
         </Link>
-
-        <span style={styles.views}>
-          👁 {thread.view_count}
-        </span>
+        <span style={styles.views}>👁 {thread.view_count}</span>
       </div>
     </div>
   )
 }
 
 const styles = {
-  card: {
-    background: '#fff', borderRadius: '12px',
-    padding: '1.25rem 1.5rem', marginBottom: '1rem',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
-    border: '1px solid #f0f0f0',
-    transition: 'box-shadow 0.15s',
-  },
+  card:       { background: '#fff', borderRadius: '12px', padding: '1.25rem 1.5rem', marginBottom: '1rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)', border: '1px solid #f0f0f0' },
   header:     { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' },
   authorInfo: { display: 'flex', alignItems: 'center', gap: '0.6rem' },
-  avatar:     { width: '32px', height: '32px', borderRadius: '50%', background: '#5c6ac4', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700', fontSize: '0.85rem' },
   author:     { fontWeight: '600', fontSize: '0.9rem', color: '#333', marginRight: '0.5rem' },
   date:       { fontSize: '0.8rem', color: '#aaa' },
   pinned:     { fontSize: '0.8rem', color: '#e67e22' },

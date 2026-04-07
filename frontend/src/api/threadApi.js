@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 const threadApi = axios.create({
-  baseURL: 'http://localhost:8002',
+  baseURL: '',
 })
 
 threadApi.interceptors.request.use((config) => {
