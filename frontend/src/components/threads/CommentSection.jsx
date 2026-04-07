@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import CommentForm from './CommentForm'
 import { useUserProfiles } from '../../hooks/useUserProfiles'
 import UserAvatar from '../ui/UserAvatar'
 import ReportModal from '../ReportModal'
+
 
 function CommentItem({ comment, onReply, onLike, depth = 0 }) {
   const [showReply,  setShowReply]  = useState(false)
@@ -59,9 +61,9 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
             💬 Reply
           </button>
         )}
-      
 
-      {!isOwnComment && (
+        {/* Report button — only show to non-authors */}
+        {!isOwnComment && (
           <button
             onClick={() => setShowReport(true)}
             style={{ ...styles.actionBtn, color: '#ddd', marginLeft: 'auto' }}
@@ -90,7 +92,6 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
           onClose     = {() => setShowReport(false)}
         />
       )}
-
 
       {comment.replies?.length > 0 && (
         <div style={styles.replies}>
@@ -139,6 +140,8 @@ export default function CommentSection({ comments, onComment, onLike }) {
     </div>
   )
 }
+
+
 
 const styles = {
   section:       { marginTop: '2rem' },

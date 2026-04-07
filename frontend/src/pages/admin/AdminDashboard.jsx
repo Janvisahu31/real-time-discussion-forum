@@ -121,6 +121,7 @@ export default function AdminDashboard() {
                     >
                       <option value="member">Member</option>
                       <option value="admin">Admin</option>
+                      <option value="moderator">Moderator</option>
                     </select>
 
                     {/* Activate / Deactivate */}

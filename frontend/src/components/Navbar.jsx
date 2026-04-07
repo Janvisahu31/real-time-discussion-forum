@@ -7,6 +7,7 @@ import { useUserProfiles } from '../hooks/useUserProfiles'
 import UserAvatar from './ui/UserAvatar'
 import RoleGuard from './RoleGuard'
 
+
 export default function Navbar() {
   const { user, logout } = useAuth()
   const navigate         = useNavigate()
