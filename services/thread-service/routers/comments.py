@@ -144,7 +144,7 @@ async def create_comment(
         if not parent:
             raise HTTPException(status_code=404, detail='Parent comment not found')
         depth = parent.depth + 1
-        if depth > MAX_DEPTH:
+        if depth >= MAX_DEPTH:
             raise HTTPException(
                 status_code=400,
                 detail=f'Maximum comment depth of {MAX_DEPTH} reached'
