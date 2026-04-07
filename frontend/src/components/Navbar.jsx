@@ -47,14 +47,24 @@ export default function Navbar() {
         <div style={styles.links}>
           <Link to="/threads"     style={{ ...styles.link, ...(isActive('/threads')     ? styles.activeLink : {}) }}>Threads</Link>
           <Link to="/communities" style={{ ...styles.link, ...(isActive('/communities') ? styles.activeLink : {}) }}>Communities</Link>
-          <RoleGuard role="moderator">
-          <Link
-            to="/moderator"
-            style={{ ...styles.link, ...(isActive('/moderator') ? styles.activeLink : {}) }}
-          >
-            Mod panel
-          </Link>
-          </RoleGuard>
+                        {user?.role === 'moderator' && (
+                <Link
+                  to="/moderator"
+                  style={{ ...styles.link, ...(isActive('/moderator') ? styles.activeLink : {}) }}
+                >
+                  Mod panel
+                </Link>
+              )}
+
+              
+              {user?.role === 'admin' && (
+                <Link
+                  to="/profile"
+                  style={{ ...styles.link, ...(isActive('/profile') ? styles.activeLink : {}) }}
+                >
+                  Admin panel
+                </Link>
+       )}
         </div>
 
         <div style={styles.right}>

@@ -2,12 +2,16 @@ import { useState } from 'react'
 import CommentForm from './CommentForm'
 import { useUserProfiles } from '../../hooks/useUserProfiles'
 import UserAvatar from '../ui/UserAvatar'
+import ReportModal from '../ReportModal'
 
 function CommentItem({ comment, onReply, onLike, depth = 0 }) {
-  const [showReply, setShowReply] = useState(false)
+  const [showReply,  setShowReply]  = useState(false)
+  const [showReport, setShowReport] = useState(false)
+  const { user } = useAuth()
   const { profiles } = useUserProfiles([comment.author_id])
   const authorProfile = profiles[comment.author_id]
   const maxDepth = 3
+  const isOwnComment = user?.username === comment.author_name
 
   return (
     <div style={{
@@ -55,6 +59,16 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
             💬 Reply
           </button>
         )}
+      
+
+      {!isOwnComment && (
+          <button
+            onClick={() => setShowReport(true)}
+            style={{ ...styles.actionBtn, color: '#ddd', marginLeft: 'auto' }}
+          >
+            🚩
+          </button>
+        )}
       </div>
 
       {showReply && (
@@ -68,6 +82,15 @@ function CommentItem({ comment, onReply, onLike, depth = 0 }) {
           placeholder={`Reply to @${comment.author_name}...`}
         />
       )}
+
+      {showReport && (
+        <ReportModal
+          targetId    = {comment.id}
+          targetType  = "comment"
+          onClose     = {() => setShowReport(false)}
+        />
+      )}
+
 
       {comment.replies?.length > 0 && (
         <div style={styles.replies}>

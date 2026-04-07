@@ -6,6 +6,8 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { useAuth } from '../context/AuthContext'
 import threadApi from '../api/threadApi'
 
+import ReportModal from '../components/ReportModal'
+
 import { useUserProfiles } from '../hooks/useUserProfiles'
 import UserAvatar from '../components/ui/UserAvatar'
 
@@ -18,13 +20,35 @@ export default function ThreadDetailPage() {
   const [comments, setComments] = useState([])
   const [loading,  setLoading]  = useState(true)
   const [error,    setError]    = useState('')
+
   const { profiles } = useUserProfiles(thread ? [thread.author_id] : [])
   const authorProfile = profiles[thread?.author_id]
+
+  const [editing,     setEditing]     = useState(false)
+  const [editTitle,   setEditTitle]   = useState('')
+  const [editContent, setEditContent] = useState('')
+  const [editTags,    setEditTags]    = useState('')
+
+
+  const isAuthor    = user?.username === thread?.author_name
+  const isAdmin     = user?.role === 'admin'
+  const isModerator = user?.role === 'moderator'
+  const canEdit     = isAuthor || isAdmin || isModerator
+
+  const [showReport, setShowReport] = useState(false)
 
   useEffect(() => {
     fetchThread()
     fetchComments()
   }, [id])
+
+  useEffect(() => {
+    if (thread) {
+      setEditTitle(thread.title)
+      setEditContent(thread.content)
+      setEditTags(thread.tags?.join(', ') || '')
+    }
+  }, [thread])
 
   const fetchThread = async () => {
     try {
@@ -46,20 +70,20 @@ export default function ThreadDetailPage() {
     }
   }
 
-  // WebSocket — live updates for this thread
+  // WebSocket updates
   const handleWsMessage = useCallback((data) => {
-  if (data.type === 'new_comment') {
-    setComments(prev => {
-      // Prevent duplicates by checking if comment already exists
-      const exists = prev.some(c => c.id === data.comment.id)
-      if (exists) return prev
-      return [...prev, data.comment]
-    })
-  }
-  if (data.type === 'like_update' && data.thread_id === id) {
-    setThread(prev => prev ? { ...prev, like_count: data.like_count } : prev)
-  }
-}, [id])
+    if (data.type === 'new_comment') {
+      setComments(prev => {
+        const exists = prev.some(c => c.id === data.comment.id)
+        if (exists) return prev
+        return [...prev, data.comment]
+      })
+    }
+
+    if (data.type === 'like_update' && data.thread_id === id) {
+      setThread(prev => prev ? { ...prev, like_count: data.like_count } : prev)
+    }
+  }, [id])
 
   const wsUrl = `ws://localhost/ws/threads/${id}`
   useWebSocket(wsUrl, handleWsMessage)
@@ -69,19 +93,22 @@ export default function ThreadDetailPage() {
       content,
       parent_id: parentId || null,
     })
+
     setComments(prev => {
-    const exists = prev.some(c => c.id === data.id)
-    if (exists) return prev
-    return [...prev, data]
-  })
-    
-    setThread(prev => prev ? { ...prev, comment_count: prev.comment_count + 1 } : prev)
+      const exists = prev.some(c => c.id === data.id)
+      if (exists) return prev
+      return [...prev, data]
+    })
+
+    setThread(prev =>
+      prev ? { ...prev, comment_count: prev.comment_count + 1 } : prev
+    )
   }
 
   const handleLikeComment = async (commentId) => {
     try {
       await threadApi.post(`/api/comments/${commentId}/like`)
-      fetchComments() // refresh to get updated like counts
+      fetchComments()
     } catch {
       console.error('Failed to like comment')
     }
@@ -90,9 +117,10 @@ export default function ThreadDetailPage() {
   const handleLikeThread = async () => {
     try {
       const { data } = await threadApi.post(`/api/threads/${id}/like`)
-      setThread(prev => prev
-        ? { ...prev, is_liked: data.liked, like_count: data.like_count }
-        : prev
+      setThread(prev =>
+        prev
+          ? { ...prev, is_liked: data.liked, like_count: data.like_count }
+          : prev
       )
     } catch {
       console.error('Failed to like thread')
@@ -109,76 +137,124 @@ export default function ThreadDetailPage() {
     }
   }
 
-  if (loading) return <Layout><div style={styles.center}>Loading...</div></Layout>
-  if (error)   return <Layout><div style={styles.center}>{error}</div></Layout>
+  const handleSaveEdit = async () => {
+    try {
+      const { data } = await threadApi.put(`/api/threads/${id}`, {
+        title: editTitle,
+        content: editContent,
+        tags: editTags
+          ? editTags.split(',').map(t => t.trim()).filter(Boolean)
+          : [],
+      })
+      setThread(data)
+      setEditing(false)
+    } catch {
+      setError('Failed to update thread')
+    }
+  }
 
-  const isAuthor = user?.username === thread?.author_name
-  const isAdmin  = user?.role === 'admin'
+  if (loading)
+    return <Layout><div style={styles.center}>Loading...</div></Layout>
+
+  if (error)
+    return <Layout><div style={styles.center}>{error}</div></Layout>
 
   return (
     <Layout>
       <div style={styles.container}>
         <div style={styles.card}>
 
-          {/* Thread header */}
-          <div style={styles.threadHeader}>
-            <div style={styles.authorRow}>
-              <div style={styles.authorRow}>
-                    <UserAvatar
-                      avatar   = {authorProfile?.avatar}
-                      username = {thread.author_name}
-                      size     = {36}
-                    />
-                    <div>
-                      <span style={styles.author}>@{thread.author_name}</span>
-                      <span style={styles.date}>
-                        {new Date(thread.created_at).toLocaleDateString()}
-                      </span>
-                    </div>
+          {/* Edit Mode */}
+          {editing ? (
+            <div style={styles.editForm}>
+              <h3>Edit Thread</h3>
+
+              <input
+                style={styles.editInput}
+                value={editTitle}
+                onChange={e => setEditTitle(e.target.value)}
+              />
+
+              <textarea
+                style={{ ...styles.editInput, minHeight: '120px' }}
+                value={editContent}
+                onChange={e => setEditContent(e.target.value)}
+              />
+
+              <input
+                style={styles.editInput}
+                value={editTags}
+                onChange={e => setEditTags(e.target.value)}
+                placeholder="tags"
+              />
+
+              <div style={styles.threadActions}>
+                <button onClick={() => setEditing(false)}>Cancel</button>
+                <button onClick={handleSaveEdit}>Save</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Header */}
+              <div style={styles.threadHeader}>
+                <div style={styles.authorRow}>
+                  <UserAvatar
+                    avatar={authorProfile?.avatar}
+                    username={thread.author_name}
+                    size={36}
+                  />
+                  <div>
+                    <span style={styles.author}>@{thread.author_name}</span>
+                    <span style={styles.date}>
+                      {new Date(thread.created_at).toLocaleDateString()}
+                    </span>
                   </div>
-             
-            </div>
+                </div>
 
-            {(isAuthor || isAdmin) && (
-              <button onClick={handleDelete} style={styles.deleteBtn}>
-                Delete
-              </button>
-            )}
-          </div>
+                {/* ✅ FIXED BUTTON WRAP */}
+                {canEdit && (
+                  <div style={styles.threadActions}>
+                    <button onClick={handleDelete} style={styles.deleteBtn}>
+                      Delete
+                    </button>
+                    <button onClick={() => setEditing(true)} style={styles.editBtn}>
+                      Edit
+                    </button>
+                  </div>
+                )}
+              </div>
 
-          {/* Title */}
-          <h1 style={styles.title}>{thread.title}</h1>
+              <h1 style={styles.title}>{thread.title}</h1>
 
-          {/* Tags */}
-          {thread.tags?.length > 0 && (
-            <div style={styles.tags}>
-              {thread.tags.map(tag => (
-                <span key={tag} style={styles.tag}>#{tag}</span>
-              ))}
-            </div>
+              {thread.tags?.length > 0 && (
+                <div style={styles.tags}>
+                  {thread.tags.map(tag => (
+                    <span key={tag} style={styles.tag}>#{tag}</span>
+                  ))}
+                </div>
+              )}
+
+              <div style={styles.content}>{thread.content}</div>
+
+              <div style={styles.stats}>
+                <button onClick={handleLikeThread} style={styles.likeBtn}>
+                  {thread.is_liked ? '❤️' : '🤍'} {thread.like_count}
+                </button>
+                <span>💬 {thread.comment_count}</span>
+                <span>👁 {thread.view_count}</span>
+                  {!isAuthor && (
+                  <button
+                    onClick={() => setShowReport(true)}
+                    style={styles.reportBtn}
+                  >
+                    🚩 Report
+                  </button>
+                )}
+              </div>
+            </>
           )}
-
-          {/* Content */}
-          <div style={styles.content}>{thread.content}</div>
-
-          {/* Stats + like */}
-          <div style={styles.stats}>
-            <button
-              onClick={handleLikeThread}
-              style={{
-                ...styles.likeBtn,
-                background: thread.is_liked ? '#fff0f0' : '#f9f9f9',
-                color:      thread.is_liked ? '#e74c3c' : '#666',
-              }}
-            >
-              {thread.is_liked ? '❤️' : '🤍'} {thread.like_count} likes
-            </button>
-            <span style={styles.stat}>💬 {thread.comment_count} comments</span>
-            <span style={styles.stat}>👁 {thread.view_count} views</span>
-          </div>
         </div>
 
-        {/* Comments */}
         <CommentSection
           comments={comments}
           onComment={handleComment}
@@ -186,24 +262,36 @@ export default function ThreadDetailPage() {
         />
       </div>
     </Layout>
+    {showReport && (
+  <ReportModal
+    targetId    = {thread.id}
+    targetType  = "thread"
+    communityId = {thread.community_id}
+    onClose     = {() => setShowReport(false)}
+  />
   )
 }
 
 const styles = {
-  container:    { maxWidth: '760px', margin: '0 auto' },
-  center:       { textAlign: 'center', padding: '3rem', color: '#888' },
-  card:         { background: '#fff', borderRadius: '12px', padding: '2rem', boxShadow: '0 4px 24px rgba(0,0,0,0.06)', marginBottom: '1.5rem' },
-  threadHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
-  authorRow:    { display: 'flex', alignItems: 'center', gap: '0.6rem' },
-  avatar:       { width: '36px', height: '36px', borderRadius: '50%', background: '#5c6ac4', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '700' },
-  author:       { fontWeight: '600', fontSize: '0.95rem', marginRight: '0.5rem' },
-  date:         { fontSize: '0.82rem', color: '#aaa' },
-  deleteBtn:    { padding: '0.4rem 0.9rem', borderRadius: '6px', border: '1px solid #f5c6c6', background: '#fff0f0', color: '#c0392b', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' },
-  title:        { fontSize: '1.75rem', fontWeight: '800', color: '#1a1a1a', lineHeight: '1.3', marginBottom: '0.75rem' },
-  tags:         { display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1rem' },
-  tag:          { background: '#f0f4ff', color: '#5c6ac4', padding: '2px 10px', borderRadius: '20px', fontSize: '0.8rem' },
-  content:      { fontSize: '1rem', lineHeight: '1.8', color: '#333', marginBottom: '1.5rem', whiteSpace: 'pre-wrap' },
-  stats:        { display: 'flex', gap: '1rem', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid #f5f5f5' },
-  likeBtn:      { padding: '0.4rem 1rem', borderRadius: '8px', border: 'none', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' },
-  stat:         { fontSize: '0.9rem', color: '#888' },
+  container: { maxWidth: '760px', margin: '0 auto' },
+  center: { textAlign: 'center', padding: '3rem' },
+  card: { background: '#fff', padding: '2rem', borderRadius: '12px' },
+  threadHeader: { display: 'flex', justifyContent: 'space-between' },
+  authorRow: { display: 'flex', gap: '0.6rem', alignItems: 'center' },
+  author: { fontWeight: '600' },
+  date: { fontSize: '0.8rem', color: '#aaa' },
+  title: { fontSize: '1.5rem', fontWeight: '700' },
+  tags: { display: 'flex', gap: '0.4rem' },
+  tag: { background: '#eee', padding: '2px 8px', borderRadius: '10px' },
+  content: { marginTop: '1rem' },
+  stats: { display: 'flex', gap: '1rem', marginTop: '1rem' },
+  likeBtn: { cursor: 'pointer' },
+
+  threadActions: { display: 'flex', gap: '0.5rem' },
+  deleteBtn: { color: 'red' },
+  editBtn: { color: 'blue' },
+
+  editForm: { display: 'flex', flexDirection: 'column', gap: '1rem' },
+  editInput: { padding: '0.5rem' },
+  reportBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.88rem', color: '#aaa', marginLeft: 'auto', padding: '0.3rem 0.6rem', borderRadius: '6px' },
 }
